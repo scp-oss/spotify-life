@@ -1,0 +1,43 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix: {os: [ubuntu-latest, windows-latest, macos-latest]}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - run: go vet . && go test .
+  build:
+    needs: test
+    strategy:
+      matrix: {os: [ubuntu-latest, macos-latest]}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: stable}
+      - run: sh build.sh "${GITHUB_REF_NAME#v}"
+        if: startsWith(github.ref, 'refs/tags/v')
+      - run: sh build.sh dev
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.os }}", path: dist/}
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: dist, merge-multiple: true}
+      - run: cd dist && sha256sum spotify-life-* > SHA256SUMS && gh release create "$GITHUB_REF_NAME" * --title "Spotify Life ${GITHUB_REF_NAME#v}" --generate-notes
+        env: {GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}"}
