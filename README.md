@@ -4,6 +4,9 @@
 
 [English below](#english)
 
+> [!WARNING]
+> **Spotify не разрешает VPN и прокси.** Поддержка Spotify ответила, что они могут привести к ограничениям, а [правила](https://www.spotify.com/us/legal/user-guidelines/) запрещают обходить территориальные ограничения. Подписку, которой пользуются не в стране её оформления, могут отменить без возврата денег. Программа от этого не защищает. Используйте на свой риск.
+
 ## Зачем
 
 - Spotify принимает прокси с логином и паролем, но часто падает с ошибкой входа.
@@ -83,6 +86,9 @@ curl -fsSL https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.s
 ---
 
 ## English
+
+> [!WARNING]
+> **Spotify does not allow VPNs or proxies.** Spotify support says they can lead to restrictions, and the [user guidelines](https://www.spotify.com/us/legal/user-guidelines/) forbid circumventing territorial restrictions. A subscription used outside its country can be cancelled without a refund. This program does not protect you from that. Use it at your own risk.
 
 Sends only Spotify through a proxy. Every other program and site keeps its own connection. Windows, macOS, Linux.
 
