@@ -11,6 +11,6 @@ try {
   Invoke-WebRequest "$url/SHA256SUMS" -OutFile "$d\sums" -UseBasicParsing
   $want = (Get-Content "$d\sums" | Where-Object { $_ -match " \*?$([regex]::Escape($f))$" }) -split ' ' | Select-Object -First 1
   if (-not $want -or $want -ne (Get-FileHash "$d\$f" -Algorithm SHA256).Hash) { throw 'Checksum does not match, nothing installed' }
-  Start-Process "$d\$f" -Wait
+  (Start-Process "$d\$f" -PassThru).WaitForExit() # -Wait would also wait for the background part
   Write-Host 'Done: look for the round icon near the clock.'
 } finally { Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue }
