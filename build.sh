@@ -7,5 +7,9 @@ if [ "$(uname)" = Darwin ]; then
   export MACOSX_DEPLOYMENT_TARGET=13.0
   b darwin arm64 1; b darwin amd64 1
 else
+  # icon, version and manifest for the Windows files
+  go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64,arm64 --icon icon.png --manifest gui --product-name "Spotify Life" \
+    --file-description "Spotify Life" --original-filename spotify-life.exe --copyright "MIT license" --product-version "$V.0" --file-version "$V.0"
   b windows amd64 0 "-H=windowsgui" .exe; b windows arm64 0 "-H=windowsgui" .exe; b linux amd64 0; b linux arm64 0
+  cp dist/spotify-life-windows-amd64.exe dist/Spotify-Life-Setup.exe
 fi

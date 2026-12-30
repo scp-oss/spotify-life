@@ -51,7 +51,7 @@ pre{overflow:auto;max-height:260px;font:12px/1.6 ui-monospace,Consolas,monospace
 <section id="c1"><div class="n">1</div><div><h2><b data-t="p1"></b><span id="s1"></span></h2><p data-t="p1d"></p>
 <form class="row" id="f"><input id="px" autocomplete="off" spellcheck="false"><button data-t="save"></button><button type="button" class="s" id="ck" data-t="check"></button></form><p class="err" id="e1"></p></div></section>
 <section id="c2"><div class="n">2</div><div><h2><b data-t="p2"></b><span id="s2"></span></h2><p data-t="p2d"></p>
-<div class="row"><button id="st"></button><button class="s" id="lg" data-t="win"></button></div><p class="err" id="e2"></p></div></section>
+<div class="row"><button id="st"></button><button class="s" id="lg"></button></div><p class="err" id="e2"></p></div></section>
 <section id="c3"><div class="n">3</div><div><h2><b data-t="p3"></b><span id="s3"></span></h2><p data-t="p3d"></p>
 <div class="row"><button id="co"></button></div><p class="err" id="e3"></p></div></section>
 </div>
@@ -61,20 +61,20 @@ pre{overflow:auto;max-height:260px;font:12px/1.6 ui-monospace,Consolas,monospace
 const ru=navigator.language.startsWith('ru');document.documentElement.lang=ru?'ru':'en';
 const T=ru?{
 p1:'Прокси',p1d:'Вставь строку от продавца. Подойдёт HTTP или SOCKS5, тип определится сам.',ph:'логин:пароль@адрес:порт',save:'Сохранить',check:'Проверить',
-p2:'Вход через прокси',p2d:'Кнопка «Войти» в Spotify открывает обычный браузер. Включи этот пункт, и страницы входа Spotify пойдут через прокси, а остальные сайты и программы нет. Система спросит права администратора: в файл hosts добавятся адреса Spotify.',
-win:'Войти в отдельном окне',p3:'Приложение Spotify',p3d:'Spotify перезапустится и будет работать через прокси.',log:'Журнал соединений',
+p2:'Вход через прокси',p2d:'Кнопка «Войти» в Spotify откроется в твоём обычном браузере, но страницы входа пойдут через прокси. Остальные сайты и сам браузер не меняются. Система спросит права администратора: в файл hosts добавятся адреса Spotify.',
+win:'Войти в отдельном окне',get:'Скачать браузер для входа, 220 МБ',getp:p=>'Скачиваю браузер: '+p+'%',p3:'Приложение Spotify',p3d:'Spotify перезапустится и будет работать через прокси.',log:'Журнал соединений',
 on:'Включить',off:'Выключить',con:'Подключить Spotify',re:'Перезапустить Spotify',yes:'включено',no:'выключено',cy:'подключён',cn:'не подключён',nf:'не найден',
 wait:'Проверяю…',h_idle:'Вставь прокси, чтобы начать',h_load:'Проверяю прокси',h_px:c=>'Прокси: '+c,h_ok:c=>'Spotify: '+c,h_bad:'Прокси не работает',
 sub_ok:ms=>'Вход и приложение идут через прокси, остальные программы напрямую. Ответ за '+ms+' мс.',sub1:'Осталось подключить приложение, пункт 3.',sub2:'Вход и служебный канал Spotify пока идут мимо прокси, пункт 2.',sub0:'Через прокси пойдёт только Spotify.',
-e:{bad_format:'Не похоже на адрес прокси. Нужен вид логин:пароль@адрес:порт.',auth:'Прокси не принял логин или пароль.',unreachable:'Прокси не отвечает. Проверь адрес, порт и срок оплаты.',refused:'Прокси ответил отказом. Возможно, он не пропускает Spotify.',blocked:'Прокси работает, но Spotify в его стране недоступен.',no_country:'Прокси работает, но Spotify не показал страну. Попробуй ещё раз.',no_rights:'Не включилось: права администратора не выданы или файл hosts защищён.',no_spotify:'Приложение Spotify не найдено. Установи его и попробуй снова.',no_browser:'Не нашёл Chrome, Edge, Brave или Chromium.',not_set:'Сначала сохрани прокси.',token:'Открой эту страницу через значок Spotify Life.',gone:'Spotify Life не запущен. Открой программу снова.',port:'Порт 443 на этом компьютере занят другой программой, поэтому вход идёт мимо прокси.'}
+e:{bad_format:'Не похоже на адрес прокси. Нужен вид логин:пароль@адрес:порт.',auth:'Прокси не принял логин или пароль.',unreachable:'Прокси не отвечает. Проверь адрес, порт и срок оплаты.',refused:'Прокси ответил отказом. Возможно, он не пропускает Spotify.',blocked:'Прокси работает, но Spotify в его стране недоступен.',no_country:'Прокси работает, но Spotify не показал страну. Попробуй ещё раз.',no_rights:'Не включилось: права администратора не выданы или файл hosts защищён.',no_spotify:'Приложение Spotify не найдено. Установи его и попробуй снова.',no_browser:'Не нашёл Chrome, Edge, Brave или Chromium.',browser_get:'Браузер не скачался. Проверь интернет и попробуй снова.',not_set:'Сначала сохрани прокси.',token:'Открой эту страницу через значок Spotify Life.',gone:'Spotify Life не запущен. Открой программу снова.',port:'Порт 443 на этом компьютере занят другой программой, поэтому вход идёт мимо прокси.'}
 }:{
 p1:'Proxy',p1d:'Paste the line from your seller. HTTP and SOCKS5 both work, the type is detected.',ph:'login:password@host:port',save:'Save',check:'Check',
 p2:'Log in through the proxy',p2d:'The Log in button in Spotify opens your ordinary browser. Turn this on and Spotify login pages go through the proxy, while other sites and programs do not. The system asks for administrator rights: Spotify addresses are added to the hosts file.',
-win:'Log in in a separate window',p3:'Spotify app',p3d:'Spotify restarts and works through the proxy.',log:'Connection log',
+win:'Log in in a separate window',get:'Download a browser for login, 220 MB',getp:p=>'Downloading the browser: '+p+'%',p3:'Spotify app',p3d:'Spotify restarts and works through the proxy.',log:'Connection log',
 on:'Turn on',off:'Turn off',con:'Connect Spotify',re:'Restart Spotify',yes:'on',no:'off',cy:'connected',cn:'not connected',nf:'not found',
 wait:'Checking…',h_idle:'Paste a proxy to begin',h_load:'Checking the proxy',h_px:c=>'Proxy: '+c,h_ok:c=>'Spotify: '+c,h_bad:'The proxy does not work',
 sub_ok:ms=>'Login and the app use the proxy, other programs connect directly. Answer in '+ms+' ms.',sub1:'Connect the app to finish, step 3.',sub2:'Login and one Spotify service channel still bypass the proxy, step 2.',sub0:'Only Spotify will use the proxy.',
-e:{bad_format:'This does not look like a proxy. Use login:password@host:port.',auth:'The proxy refused the login or password.',unreachable:'The proxy does not answer. Check the address, port and payment.',refused:'The proxy refused the connection. It may not allow Spotify.',blocked:'The proxy works, but Spotify is not available in its country.',no_country:'The proxy works, but Spotify did not show a country. Try again.',no_rights:'Not turned on: administrator rights were not given, or the hosts file is protected.',no_spotify:'The Spotify app was not found. Install it and try again.',no_browser:'Chrome, Edge, Brave or Chromium was not found.',not_set:'Save a proxy first.',token:'Open this page from the Spotify Life icon.',gone:'Spotify Life is not running. Start the program again.',port:'Port 443 on this computer is taken by another program, so login bypasses the proxy.'}};
+e:{bad_format:'This does not look like a proxy. Use login:password@host:port.',auth:'The proxy refused the login or password.',unreachable:'The proxy does not answer. Check the address, port and payment.',refused:'The proxy refused the connection. It may not allow Spotify.',blocked:'The proxy works, but Spotify is not available in its country.',no_country:'The proxy works, but Spotify did not show a country. Try again.',no_rights:'Not turned on: administrator rights were not given, or the hosts file is protected.',no_spotify:'The Spotify app was not found. Install it and try again.',no_browser:'Chrome, Edge, Brave or Chromium was not found.',browser_get:'The browser did not download. Check the connection and try again.',not_set:'Save a proxy first.',token:'Open this page from the Spotify Life icon.',gone:'Spotify Life is not running. Start the program again.',port:'Port 443 on this computer is taken by another program, so login bypasses the proxy.'}};
 const $=i=>document.getElementById(i),E=c=>T.e[c]||c;
 document.querySelectorAll('[data-t]').forEach(n=>n.textContent=T[n.dataset.t]);$('px').placeholder=T.ph;$('px').setAttribute('aria-label',T.p1);
 let tok=location.hash.slice(1);
@@ -90,15 +90,15 @@ else head(s.level,(s.applied?T.h_ok:T.h_px)(country(c.country)),!s.applied?T.sub
 $('s1').textContent=s.proxy;$('c1').className=s.proxy&&c.ok?'done':'';const b=(i,y,t)=>{$(i).textContent=t;$(i).className=y?'y':'w';$('c'+i[1]).className=y?'done':''};
 b('s2',s.strict&&!s.sniErr,s.strict?T.yes:T.no);b('s3',s.applied,!s.spotify?T.nf:s.applied?T.cy:T.cn);
 $('st').textContent=s.strict?T.off:T.on;$('st').className=s.strict?'s':'';$('co').textContent=s.applied?T.re:T.con;$('co').className=s.applied?'s':'';
-const lo=$('lo'),end=lo.scrollTop+lo.clientHeight>lo.scrollHeight-20;lo.textContent=(s.log||[]).join('\n');if(end)lo.scrollTop=1e6}
+const w=s.browser;$('lg').textContent=w.busy?T.getp(w.percent):w.have||!w.can?T.win:T.get;$('lg').disabled=w.busy||!!busy;if(w.err)$('e2').textContent=E(w.err);const lo=$('lo'),end=lo.scrollTop+lo.clientHeight>lo.scrollHeight-20;lo.textContent=(s.log||[]).join('\n');if(end)lo.scrollTop=1e6}
 async function call(p,body){const r=await fetch('/api/'+p,{method:'POST',headers:{'X-Token':tok},body:JSON.stringify(body||{})});if(r.status==403)throw'token';const j=await r.json();show(j.state);return j.err}
 async function act(btn,e,p,body){if(busy)return;busy=1;$(e).textContent='';const o=btn.textContent;btn.textContent=T.wait;document.querySelectorAll('button').forEach(b=>b.disabled=true);let err;
 try{err=await call(p,body)}catch(x){err=x=='token'?'token':'gone'}
 document.querySelectorAll('button').forEach(b=>b.disabled=false);if(btn.dataset.t||err)btn.textContent=o;busy=0;if(S&&!err)show(S);$(e).textContent=err?E(err):'';return err}
 $('f').onsubmit=async e=>{e.preventDefault();const v=$('px').value.trim();if(!v){$('e1').textContent=T.e.bad_format;return}if(!await act(e.submitter||$('f').querySelector('button'),'e1','proxy',{proxy:v}))$('px').value=''};
 $('ck').onclick=e=>act(e.target,'e1','check');$('st').onclick=e=>act(e.target,'e2','strict',{on:!S.strict});
-$('lg').onclick=e=>act(e.target,'e2','login');$('co').onclick=e=>act(e.target,'e3','connect');
-async function tick(){if(!busy)try{await call('state')}catch(x){head('bad',x=='token'?T.e.token:T.e.gone,'')}setTimeout(tick,4000)}
+$('lg').onclick=e=>act(e.target,'e2',S.browser.have||!S.browser.can?'login':'browser');$('co').onclick=e=>act(e.target,'e3','connect');
+async function tick(){if(!busy)try{await call('state')}catch(x){head('bad',x=='token'?T.e.token:T.e.gone,'')}setTimeout(tick,S&&S.browser.busy?800:4000)}
 tick();
 </script>
 </html>

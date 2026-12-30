@@ -1,15 +1,19 @@
 package main
 
 import (
+	"archive/zip"
 	"bufio"
 	"bytes"
 	"crypto/tls"
 	"encoding/binary"
+	"image/png"
 	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -246,5 +250,25 @@ func TestIcon(t *testing.T) {
 		if len(iconBytes(l)) < 200 || len(ico(drawIcon(l, 32))) != 22+40+32*32*4+4*32 {
 			t.Error(l)
 		}
+	}
+}
+
+func TestUnzipRefusesOutside(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "a.zip")
+	o, _ := os.Create(f)
+	z := zip.NewWriter(o)
+	z.Create("../evil")
+	z.Close()
+	o.Close()
+	if unzip(f, filepath.Join(t.TempDir(), "x")) == nil {
+		t.Fatal("a name outside the folder was accepted")
+	}
+}
+
+func TestIconFile(t *testing.T) {
+	if p := os.Getenv("ICON_OUT"); p != "" {
+		f, _ := os.Create(p)
+		png.Encode(f, drawIcon("ok", 256))
+		f.Close()
 	}
 }

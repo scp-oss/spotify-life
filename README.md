@@ -26,9 +26,9 @@ Spotify Life решает все три проблемы. Она живёт в �
 
 ## Установка
 
-Готовые файлы появляются в [Releases](https://github.com/scp-oss/spotify-life/releases).
+**Windows:** скачай и запусти [Spotify-Life-Setup.exe](https://github.com/scp-oss/spotify-life/releases/latest/download/Spotify-Life-Setup.exe). Права администратора для установки не нужны. Появятся ярлыки на рабочем столе и в меню «Пуск», программа будет в списке установленных приложений.
 
-Windows, в PowerShell:
+Windows, в PowerShell (то же самое, с проверкой контрольной суммы):
 
 ```powershell
 irm https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.ps1 | iex
@@ -43,16 +43,19 @@ curl -fsSL https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.s
 Откроется страница настройки:
 
 1. **Прокси.** Вставь строку от продавца: `логин:пароль@адрес:порт`. Подойдёт HTTP или SOCKS5. Неработающий прокси не сохранится.
-2. **Вход через прокси.** Нажми «Включить» и подтверди права администратора.
+2. **Вход через прокси.** Нажми «Включить» и подтверди права администратора. Кнопка «Войти» в Spotify по-прежнему открывает твой обычный браузер, но страницы входа Spotify в нём идут через прокси. Браузер по умолчанию программа не меняет.
 3. **Приложение Spotify.** Нажми «Подключить Spotify», оно перезапустится. Теперь кнопка «Войти» в Spotify работает через прокси.
 
 Нет прав администратора? Пропусти пункт 2 и нажми «Войти в отдельном окне»: откроется отдельный Chrome, Edge или Brave, который целиком идёт через прокси. Войди там в аккаунт, потом нажми «Войти» в Spotify, скопируй адрес из открывшейся вкладки и вставь его в это окно.
+
+Нет ни одного браузера? Программа предложит скачать Chrome for Testing с сайта Google, около 220 МБ. Он лежит в её папке, удаляется вместе с ней и открывает ссылки, только пока в Windows нет другого браузера.
 
 ## Как это устроено
 
 - Приложение Spotify настраивается на `127.0.0.1:18425`. Оттуда соединения уходят на твой прокси уже с паролем.
 - Пункт 2 добавляет в файл `hosts` адреса входа и служебного канала Spotify, они начинают вести на этот же компьютер, порт 443. Программа читает только имя сайта и передаёт зашифрованные данные дальше через прокси. Расшифровать их она не может. Соединения с чужими именами она отклоняет.
 - Начало запроса к прокси уходит двумя частями: некоторые провайдеры обрывают соединение, если видят его целиком.
+- Если Spotify переустановили и его настройка прокси стёрлась, программа вернёт её сама. Если фоновая часть упала, в Windows она запустится снова и запишет причину в журнал.
 - Страница настройки доступна только с этого компьютера и защищена случайным ключом.
 
 Пароль от прокси хранится только у тебя: в Windows зашифрован для твоей учётной записи, в macOS и Linux лежит в файле, который может читать только твой пользователь.
@@ -68,9 +71,9 @@ curl -fsSL https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.s
 
 ## Удаление
 
+Windows: «Параметры» → «Приложения» → Spotify Life → «Удалить».
+
 ```sh
-# Windows
-& "$env:LOCALAPPDATA\SpotifyLife\spotify-life.exe" uninstall
 # macOS
 "$HOME/Library/Application Support/SpotifyLife/spotify-life" uninstall
 # Linux
@@ -81,7 +84,7 @@ curl -fsSL https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.s
 
 ## Сборка
 
-Нужен Go 1.24 или новее: `sh build.sh 0.1.0`. Версии для macOS собираются на Mac.
+Нужен Go 1.24 или новее: `sh build.sh 0.1.1`. Версии для macOS собираются на Mac.
 
 ---
 
@@ -94,7 +97,7 @@ Sends only Spotify through a proxy. Every other program and site keeps its own c
 
 The Spotify app takes a proxy with a password but often fails to log in with it, its Log in button opens your ordinary browser past the proxy, and some of its connections ignore the proxy setting. Spotify Life runs in the background, adds the proxy password itself, covers login and those connections, and shows the state as an icon in the tray, menu bar or panel.
 
-Install on Windows with `irm https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.ps1 | iex`, on macOS 13+ and Linux with `curl -fsSL https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.sh | sh`. Then follow the three steps on the page that opens. Step 2 asks for administrator rights, because it adds Spotify login addresses to the hosts file. Remove everything with `spotify-life uninstall`.
+Install on Windows with [Spotify-Life-Setup.exe](https://github.com/scp-oss/spotify-life/releases/latest/download/Spotify-Life-Setup.exe) or `irm https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.ps1 | iex`, on macOS 13+ and Linux with `curl -fsSL https://raw.githubusercontent.com/scp-oss/spotify-life/main/install.sh | sh`. Then follow the three steps on the page that opens. Step 2 asks for administrator rights, because it adds Spotify login addresses to the hosts file. Your default browser is not changed. If the computer has no browser at all, the program offers to download Chrome for Testing from Google into its own folder. Remove everything from Windows Settings → Apps, or with `spotify-life uninstall`.
 
 TLS is never decrypted: the program reads only the server name and passes the bytes on.
 

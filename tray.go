@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"image/png"
 	"math"
+	"os"
 	"strings"
 	"time"
 
@@ -133,7 +134,20 @@ func runTray(a *App) {
 		}
 		return e
 	}
+	waitTaskbar()
+	ready, off := make(chan struct{}), false
+	if osName == "windows" {
+		go func() {
+			select {
+			case <-ready:
+			case <-time.After(20 * time.Second):
+				a.log("the tray icon did not appear, starting again")
+				os.Exit(3)
+			}
+		}()
+	}
 	systray.Run(func() {
+		close(ready)
 		systray.SetIcon(iconBytes("idle"))
 		systray.SetTooltip("Spotify Life")
 		st := systray.AddMenuItem(statusLine(a.state(), ru), "")
@@ -179,15 +193,21 @@ func runTray(a *App) {
 			for {
 				select {
 				case <-open.ClickedCh:
-					openURL(a.uiURL())
+					go openURL(a.uiURL())
 				case <-check.ClickedCh:
 					go a.check()
 				case <-again.ClickedCh:
 					go func() { stopSpotify(); startSpotify() }()
 				case <-quit.ClickedCh:
+					a.log("switched off from the menu")
+					off = true
 					systray.Quit()
 				}
 			}
 		}()
 	}, func() {})
+	if osName == "windows" && !off {
+		a.log("the tray icon closed by itself")
+		os.Exit(3)
+	}
 }

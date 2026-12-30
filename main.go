@@ -45,7 +45,16 @@ func main() {
 	case "":
 		err = setup()
 	case "run":
-		err = daemon(len(os.Args) < 3 || os.Args[2] != "--no-tray")
+		if !has("--child") {
+			var pass []string
+			if has("--no-tray") {
+				pass = []string{"--no-tray"}
+			}
+			if code, ok := supervise(pass); ok {
+				os.Exit(code)
+			}
+		}
+		err = daemon(!has("--no-tray"))
 	case "set":
 		err = cmdSet()
 	case "check":
@@ -62,6 +71,10 @@ func main() {
 		if err = afterHosts(on); err == nil {
 			err = writeHosts(on)
 		}
+	case "open": // Windows calls this for a link when there is no other browser
+		if len(os.Args) > 2 {
+			err = openLink(os.Args[2])
+		}
 	case "uninstall":
 		err = uninstall()
 	case "version", "--version", "-v":
@@ -73,6 +86,15 @@ func main() {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
+}
+
+func has(flag string) bool {
+	for _, a := range os.Args[1:] {
+		if a == flag {
+			return true
+		}
+	}
+	return false
 }
 
 func alive() bool {
@@ -126,10 +148,17 @@ func setup() error {
 		if err := os.WriteFile(tmp, b, 0o755); err != nil {
 			return err
 		}
-		if err := os.Rename(tmp, dst); err != nil {
-			return err
+		for i := 0; ; i++ { // the old copy may need a moment to close
+			if err = os.Rename(tmp, dst); err == nil {
+				break
+			}
+			if i == 30 {
+				return err
+			}
+			time.Sleep(200 * time.Millisecond)
 		}
 	}
+	integrate(dst, true)
 	if !alive() {
 		if err := setAutostart(true, dst); err != nil {
 			return err
@@ -191,6 +220,7 @@ func daemon(tray bool) error {
 	go a.serveProxy(px)
 	go a.serveUI(ui)
 	go a.watch()
+	go a.keep()
 	if tray {
 		runTray(a)
 		return nil
@@ -217,10 +247,14 @@ func uninstall() error {
 	quitDaemon()
 	setAutostart(false, "")
 	d := dataDir()
-	for _, n := range []string{"proxy.json", "ui.token", "spotify-life.log", "spotify-life.log.old"} {
+	integrate("", false)
+	for _, n := range []string{"proxy.json", "ui.token", "spotify-life.log", "spotify-life.log.old", "connected", "crash.log", "browser.zip"} {
 		os.Remove(filepath.Join(d, n))
 	}
-	os.RemoveAll(filepath.Join(d, "login-profile"))
+	closeWindows()
+	for _, n := range []string{"login-profile", "settings-profile", "browser", "browser.new"} {
+		os.RemoveAll(filepath.Join(d, n))
+	}
 	removeProgram(installed())
 	if run {
 		startSpotify()

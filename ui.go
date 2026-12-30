@@ -72,10 +72,13 @@ func (a *App) serveUI(l net.Listener) {
 		if len(spotifyInstalls()) == 0 {
 			return codeError("no_spotify")
 		}
+		a.spot.Lock()
+		defer a.spot.Unlock()
 		stopSpotify()
 		if err := setSpotify(true); err != nil {
 			return err
 		}
+		setWish(true)
 		startSpotify()
 		return nil
 	})
@@ -83,6 +86,10 @@ func (a *App) serveUI(l net.Listener) {
 		var in struct{ On bool }
 		if json.NewDecoder(r.Body).Decode(&in) != nil {
 			return errFormat
+		}
+		if strictOn() == in.On {
+			restartSelf(a)
+			return nil
 		}
 		exe, err := os.Executable()
 		if err != nil {
@@ -108,8 +115,10 @@ func (a *App) serveUI(l net.Listener) {
 		restartSelf(a)
 		return nil
 	})
-	api("login", func(*http.Request) error { return openLogin() })
+	api("login", func(*http.Request) error { return openLogin(loginPage) })
+	api("browser", func(*http.Request) error { go fetchBrowser(a.log); time.Sleep(50 * time.Millisecond); return nil })
 	api("quit", func(*http.Request) error {
+		a.log("switched off")
 		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
 		return nil
 	})

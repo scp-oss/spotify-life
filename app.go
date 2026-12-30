@@ -29,7 +29,8 @@ type App struct {
 	sni    []net.Listener
 	sniErr string
 	kick   chan struct{}
-	change func() // repaints the tray icon
+	change func()     // repaints the tray icon
+	spot   sync.Mutex // one change of Spotify at a time
 }
 
 func (a *App) upstream() Upstream { a.mu.Lock(); defer a.mu.Unlock(); return a.up }
@@ -258,6 +259,7 @@ type State struct {
 	Level    string   `json:"level"`   // ok, warn, bad, idle
 	Log      []string `json:"log"`
 	AutoRuns bool     `json:"autoruns"`
+	Browser  Fetch    `json:"browser"`
 }
 
 func (a *App) state() State {
@@ -270,6 +272,7 @@ func (a *App) state() State {
 	s.Log = append([]string{}, a.logs[n:]...)
 	a.mu.Unlock()
 	s.Strict = strictOn()
+	s.Browser = fetchState()
 	in := spotifyInstalls()
 	s.Spotify, s.Applied = len(in) > 0, applied(in)
 	s.AutoRuns = autostartOn()

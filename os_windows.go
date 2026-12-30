@@ -9,6 +9,8 @@ import (
 	"strings"
 	"syscall"
 	"unsafe"
+
+	"golang.org/x/sys/windows/registry"
 )
 
 const osName = "windows"
@@ -19,7 +21,7 @@ var (
 	crypt32   = syscall.NewLazyDLL("crypt32.dll")
 	kernel32  = syscall.NewLazyDLL("kernel32.dll")
 	shell32   = syscall.NewLazyDLL("shell32.dll")
-	runKey    = `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
+	runKey    = `Software\Microsoft\Windows\CurrentVersion\Run`
 	runName   = "SpotifyLife"
 	hideFlags = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 )
@@ -77,8 +79,7 @@ func launch(a ...string) error {
 	return c.Process.Release()
 }
 
-func openURL(u string) { quiet("rundll32", "url.dll,FileProtocolHandler", u) }
-func flushDNS()        { quiet("ipconfig", "/flushdns") }
+func flushDNS() { quiet("ipconfig", "/flushdns") }
 
 func spotifyInstalls() (r []Install) {
 	pk, _ := filepath.Glob(filepath.Join(os.Getenv("LOCALAPPDATA"), "Packages", "SpotifyAB.SpotifyMusic_*"))
@@ -93,25 +94,59 @@ func spotifyInstalls() (r []Install) {
 	return
 }
 
+type proc struct {
+	pid, parent uint32
+	name        string
+}
+
+func processes() (r []proc) {
+	s, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil
+	}
+	defer syscall.CloseHandle(s)
+	var e syscall.ProcessEntry32
+	e.Size = uint32(unsafe.Sizeof(e))
+	for err = syscall.Process32First(s, &e); err == nil; err = syscall.Process32Next(s, &e) {
+		r = append(r, proc{e.ProcessID, e.ParentProcessID, syscall.UTF16ToString(e.ExeFile[:])})
+	}
+	return r
+}
+
 func spotifyRunning() bool {
-	s, _ := quiet("tasklist", "/FI", "IMAGENAME eq Spotify.exe", "/NH", "/FO", "CSV")
-	return strings.Contains(s, "Spotify.exe")
+	for _, p := range processes() {
+		if strings.EqualFold(p.name, "Spotify.exe") {
+			return true
+		}
+	}
+	return false
 }
 func askSpotifyToQuit() { quiet("taskkill", "/IM", "Spotify.exe") }
 func killSpotify()      { quiet("taskkill", "/F", "/T", "/IM", "Spotify.exe") }
 
 func setAutostart(on bool, exe string) error {
+	k, _, err := registry.CreateKey(registry.CURRENT_USER, runKey, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer k.Close()
 	if !on {
-		quiet("reg", "delete", runKey, "/v", runName, "/f")
+		k.DeleteValue(runName)
 		return nil
 	}
-	_, err := quiet("reg", "add", runKey, "/v", runName, "/t", "REG_SZ", "/d", `"`+exe+`" run`, "/f")
-	return err
+	return k.SetStringValue(runName, `"`+exe+`" run`)
 }
 
-func autostartOn() bool {
-	_, err := quiet("reg", "query", runKey, "/v", runName)
-	return err == nil
+func autostartOn() bool { return regString(registry.CURRENT_USER, runKey, runName) != "" }
+
+func regString(root registry.Key, path, name string) string {
+	k, err := registry.OpenKey(root, path, registry.QUERY_VALUE)
+	if err != nil {
+		return ""
+	}
+	defer k.Close()
+	v, _, _ := k.GetStringValue(name)
+	return v
 }
 
 func startDaemon(exe string) error { return launch(exe, "run") }
@@ -153,13 +188,12 @@ func afterHosts(bool) error { return nil }
 
 func findChromium() []string {
 	// The default browser first, if it is a Chromium one.
-	if s, err := quiet("reg", "query", `HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice`, "/v", "ProgId"); err == nil {
-		if f := strings.Fields(s); len(f) > 0 {
-			s, _ = quiet("reg", "query", `HKCR\`+f[len(f)-1]+`\shell\open\command`, "/ve")
-			if _, s, ok := strings.Cut(s, `"`); ok {
-				exe, _, _ := strings.Cut(s, `"`)
-				switch strings.ToLower(filepath.Base(exe)) {
-				case "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "browser.exe":
+	if id := regString(registry.CURRENT_USER, `Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice`, "ProgId"); id != "" {
+		if _, c, ok := strings.Cut(regString(registry.CLASSES_ROOT, id+`\shell\open\command`, ""), `"`); ok {
+			exe, _, _ := strings.Cut(c, `"`)
+			switch strings.ToLower(filepath.Base(exe)) {
+			case "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "browser.exe":
+				if fileExists(exe) {
 					return []string{exe}
 				}
 			}
