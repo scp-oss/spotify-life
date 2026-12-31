@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -13,18 +14,26 @@ import (
 //go:embed web/index.html
 var page []byte
 
+//go:embed web/browser.html
+var browserPage []byte
+
 func (a *App) uiURL() string { return "http://" + uiAddr + "/#" + a.token }
 
 func (a *App) serveUI(l net.Listener) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("spotify-life " + version)) })
-	mux.HandleFunc("/{$}", func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("Content-Type", "text/html; charset=utf-8")
-		h.Set("Cache-Control", "no-store")
-		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'")
-		w.Write(page)
-	})
+	html := func(path, body string) {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			h := w.Header()
+			h.Set("Content-Type", "text/html; charset=utf-8")
+			h.Set("Cache-Control", "no-store")
+			h.Set("Referrer-Policy", "no-referrer")
+			h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'")
+			io.WriteString(w, body)
+		})
+	}
+	html("/{$}", string(page))
+	html("/browser", string(browserPage)) // holds nothing private, so it needs no key
 	api := func(path string, f func(r *http.Request) error) {
 		mux.HandleFunc("POST /api/"+path, func(w http.ResponseWriter, r *http.Request) {
 			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Token")), []byte(a.token)) != 1 {
@@ -115,7 +124,20 @@ func (a *App) serveUI(l net.Listener) {
 		restartSelf(a)
 		return nil
 	})
-	api("login", func(*http.Request) error { return openLogin(loginPage) })
+	api("window", func(r *http.Request) error {
+		var in struct{ Link string }
+		if json.NewDecoder(r.Body).Decode(&in) != nil {
+			return codeError("bad_link")
+		}
+		if in.Link == "" {
+			return openBrowser(startPage)
+		}
+		u, err := spotifyLink(in.Link)
+		if err != nil {
+			return err
+		}
+		return openBrowser(u)
+	})
 	api("browser", func(*http.Request) error { go fetchBrowser(a.log); time.Sleep(50 * time.Millisecond); return nil })
 	api("quit", func(*http.Request) error {
 		a.log("switched off")

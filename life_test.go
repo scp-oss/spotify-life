@@ -272,3 +272,17 @@ func TestIconFile(t *testing.T) {
 		f.Close()
 	}
 }
+
+func TestSpotifyLink(t *testing.T) {
+	for _, s := range []string{"https://accounts.spotify.com/en/login?continue=https%3A%2F%2Faccounts.spotify.com%2Foauth2%2Fv2%2Fauth", " https://open.spotify.com/ \n", "https://Accounts.Spotify.com/authorize?a=b"} {
+		if _, err := spotifyLink(s); err != nil {
+			t.Errorf("%q refused", s)
+		}
+	}
+	for _, s := range []string{"", "spotify", "--no-sandbox", "http://accounts.spotify.com/", "https://accounts.spotify.com.example/", "https://evilspotify.com/",
+		"https://accounts.spotify.com@example.com/", "https://u:p@accounts.spotify.com/", "https://accounts.spotify.com:8443/", "javascript:alert(1)//.spotify.com", "file:///etc/passwd"} {
+		if u, err := spotifyLink(s); err == nil {
+			t.Errorf("%q accepted as %q", s, u)
+		}
+	}
+}

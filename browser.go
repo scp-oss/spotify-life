@@ -18,7 +18,8 @@ import (
 	"time"
 )
 
-const loginPage = "https://accounts.spotify.com/login"
+// startPage is where the Spotify browser opens: a field for the login link, the web player and login.
+const startPage = "http://" + uiAddr + "/browser"
 
 func ownBrowserDir() string { return filepath.Join(dataDir(), "browser") }
 
@@ -50,7 +51,7 @@ func openLink(u string) error {
 		return errFormat
 	}
 	if h := p.Hostname(); h == "spotify.com" || strings.HasSuffix(h, ".spotify.com") {
-		return openLogin(p.String())
+		return openBrowser(p.String())
 	}
 	b := chromium()
 	if len(b) == 0 {
@@ -59,20 +60,33 @@ func openLink(u string) error {
 	return launch(append(b, "--user-data-dir="+filepath.Join(dataDir(), "settings-profile"), "--no-first-run", "--no-default-browser-check", p.String())...)
 }
 
-// openLogin opens a separate window with its own empty profile that goes through the proxy.
+// spotifyLink checks a link the user pasted. Only Spotify's own pages are opened this way.
+func spotifyLink(s string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(s))
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || !spotifyName(u.Hostname()) {
+		return "", codeError("bad_link")
+	}
+	return u.String(), nil
+}
+
+// openBrowser opens the Spotify browser: a window with its own profile where every page goes through the proxy.
+// Only addresses of this computer bypass it, so after login Spotify can hand the result to the app.
 // The user's default browser, its profile and its settings stay as they are.
-func openLogin(u string) error {
+func openBrowser(u string) error {
 	b := chromium()
 	if len(b) == 0 {
 		return errNoBrowser
+	}
+	if !strings.Contains(strings.ToLower(filepath.Base(b[0])), "brave") { // Brave gets the web player's decoder as a component
+		b = append(b, "--disable-component-update")
 	}
 	return launch(append(b,
 		"--user-data-dir="+filepath.Join(dataDir(), "login-profile"),
 		"--proxy-server=http://"+proxyAddr,
 		"--disable-quic", "--no-first-run", "--no-default-browser-check",
-		"--disable-background-networking", "--disable-component-update", "--disable-sync",
-		"--disable-features=CalculateNativeWinOcclusion", "--window-size=560,820",
-		"--app="+u)...)
+		"--disable-background-networking", "--disable-sync",
+		"--disable-features=CalculateNativeWinOcclusion", "--window-size=1180,860",
+		"--new-window", u)...)
 }
 
 // Fetch is the state of the browser download, for the settings page.

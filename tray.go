@@ -154,6 +154,7 @@ func runTray(a *App) {
 		st.Disable()
 		systray.AddSeparator()
 		open := systray.AddMenuItem(t("Настройки…", "Settings…"), "")
+		web := systray.AddMenuItem(t("Браузер Spotify", "Spotify browser"), "")
 		check := systray.AddMenuItem(t("Проверить прокси", "Check the proxy"), "")
 		again := systray.AddMenuItem(t("Перезапустить Spotify", "Restart Spotify"), "")
 		systray.AddSeparator()
@@ -194,6 +195,13 @@ func runTray(a *App) {
 				select {
 				case <-open.ClickedCh:
 					go openURL(a.uiURL())
+				case <-web.ClickedCh:
+					go func() {
+						if err := openBrowser(startPage); err != nil { // no browser yet: the settings page offers to download one
+							a.log("Spotify browser: " + err.Error())
+							openURL(a.uiURL())
+						}
+					}()
 				case <-check.ClickedCh:
 					go a.check()
 				case <-again.ClickedCh:
