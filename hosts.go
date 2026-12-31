@@ -11,7 +11,7 @@ const hostsBegin, hostsEnd = "# BEGIN spotify-life", "# END spotify-life"
 // Names Spotify opens past its own proxy setting (dealer: instant updates and Spotify Connect),
 // and the pages its Log in button opens in the ordinary browser.
 var strictNames = func() []string {
-	n := []string{"spotify.com", "www.spotify.com", "accounts.spotify.com", "challenge.spotify.com", "dealer.spotify.com"}
+	n := []string{"spotify.com", "www.spotify.com", "accounts.spotify.com", "challenge.spotify.com", "dealer.spotify.com", "dealer.g2.spotify.com"}
 	for _, r := range []string{"gew1", "gew4", "gae2", "guc3", "gue1"} {
 		n = append(n, r+"-dealer.spotify.com", r+"-dealer-ssl.spotify.com", r+"-dealer.g2.spotify.com")
 	}
@@ -61,6 +61,29 @@ func editHosts(b []byte, on bool) []byte {
 func strictOn() bool {
 	b, err := os.ReadFile(hostsPath())
 	return err == nil && bytes.Contains(b, []byte(hostsBegin)) && bytes.Contains(b, []byte(hostsEnd))
+}
+
+// hostsStale tells that the block was written by an older version and some names are missing from it.
+func hostsStale() bool {
+	b, err := os.ReadFile(hostsPath())
+	return err == nil && missingNames(b)
+}
+
+func missingNames(b []byte) bool {
+	i, j := bytes.Index(b, []byte(hostsBegin)), bytes.Index(b, []byte(hostsEnd))
+	if i < 0 || j < i {
+		return false
+	}
+	have := map[string]bool{}
+	for _, l := range strings.Split(string(b[i:j]), "\n") {
+		have[strings.TrimSpace(l)] = true
+	}
+	for _, n := range strictNames {
+		if !have["127.0.0.1 "+n] {
+			return true
+		}
+	}
+	return false
 }
 
 // writeHosts runs with administrator rights.

@@ -96,7 +96,7 @@ func (a *App) serveUI(l net.Listener) {
 		if json.NewDecoder(r.Body).Decode(&in) != nil {
 			return errFormat
 		}
-		if strictOn() == in.On {
+		if strictOn() == in.On && !(in.On && hostsStale()) {
 			restartSelf(a)
 			return nil
 		}
@@ -111,7 +111,7 @@ func (a *App) serveUI(l net.Listener) {
 			}
 		}
 		err = elevate(exe, arg)
-		if strictOn() != in.On {
+		if strictOn() != in.On || (in.On && hostsStale()) {
 			if err != nil {
 				a.log("hosts " + arg + ": " + err.Error())
 			}

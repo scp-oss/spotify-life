@@ -119,6 +119,8 @@ func statusLine(s State, ru bool) string {
 		return pick("Прокси работает: ", "Proxy works: ") + cc + pick(". Spotify не найден", ". Spotify not found")
 	case !s.Applied:
 		return pick("Прокси работает: ", "Proxy works: ") + cc + pick(". Spotify не подключён", ". Spotify is not connected to it")
+	case s.Strict && s.Stale:
+		return "Spotify: " + cc + pick(". Обнови пункт 2 в настройках", ". Update step 2 in the settings")
 	case !s.Strict || s.SniErr != "":
 		return "Spotify: " + cc + pick(". Вход идёт мимо прокси", ". Login bypasses the proxy")
 	}

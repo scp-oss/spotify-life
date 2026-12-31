@@ -253,6 +253,7 @@ type State struct {
 	Proxy    string   `json:"proxy"`
 	Check    Check    `json:"check"`
 	Strict   bool     `json:"strict"`
+	Stale    bool     `json:"stale"` // the hosts block misses names this version knows
 	SniErr   string   `json:"sniErr"`
 	Spotify  bool     `json:"spotify"` // installed
 	Applied  bool     `json:"applied"` // Spotify's own setting points here
@@ -271,7 +272,7 @@ func (a *App) state() State {
 	}
 	s.Log = append([]string{}, a.logs[n:]...)
 	a.mu.Unlock()
-	s.Strict = strictOn()
+	s.Strict, s.Stale = strictOn(), hostsStale()
 	s.Browser = fetchState()
 	in := spotifyInstalls()
 	s.Spotify, s.Applied = len(in) > 0, applied(in)
@@ -283,7 +284,7 @@ func (a *App) state() State {
 		s.Level = "idle"
 	case !s.Check.OK:
 		s.Level = "bad"
-	case !s.Applied || !s.Strict || s.SniErr != "":
+	case !s.Applied || !s.Strict || s.Stale || s.SniErr != "":
 		s.Level = "warn"
 	default:
 		s.Level = "ok"

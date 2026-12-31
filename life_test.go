@@ -286,3 +286,16 @@ func TestSpotifyLink(t *testing.T) {
 		}
 	}
 }
+
+func TestStaleHosts(t *testing.T) {
+	for _, nl := range []string{"\n", "\r\n"} {
+		now := editHosts([]byte("127.0.0.1 localhost"+nl), true)
+		old := bytes.Replace(now, []byte("127.0.0.1 dealer.g2.spotify.com"+nl), nil, 1)
+		if missingNames(now) || !missingNames(old) || missingNames([]byte("127.0.0.1 localhost"+nl)) {
+			t.Error("wrong answer for an older block")
+		}
+		if again := editHosts(old, true); !bytes.Equal(again, now) {
+			t.Errorf("update gave %q", again)
+		}
+	}
+}
